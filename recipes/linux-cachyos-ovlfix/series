@@ -1,0 +1,4 @@
+0001-dkms-clang.patch
+0002-vfs-add-try_take_dentry_name_snapshot.patch
+0003-ovl-do-not-take-a-name-snapshot-in-RCU-walk.patch
+0004-vfs-fix-take_dentry_name_snapshot-semantics.patch

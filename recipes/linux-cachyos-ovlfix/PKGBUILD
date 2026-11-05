@@ -1,0 +1,316 @@
+# Built by localbuild from the worktree in $LB_SRCDIR; not for use with plain makepkg.
+# Adapted from CachyOS linux-cachyos 7.3.1-1 (CachyOS/linux-cachyos commit 66666177b78f,
+# linux-cachyos/PKGBUILD). Changes from that PKGBUILD:
+# - pkgbase is linux-cachyos-ovlfix, so it installs beside linux-cachyos (uname -r
+#   7.3.1-1-cachyos-ovlfix) and the CachyOS kernel stays bootable.
+# - The kernel tree is the localbuild worktree (CachyOS/linux tag cachyos-7.3.1-1 plus the
+#   recipe series), copied into $srcdir. dkms-clang.patch is in the series.
+# - The config is the running CachyOS kernel's /proc/config.gz, used as it is. The
+#   _cpusched, _HZ_ticks and similar scripts/config edits are not run, and the build
+#   fails if olddefconfig changes anything but toolchain version lines.
+# - NVIDIA open modules are built (CachyOS ships them as linux-cachyos-nvidia-open).
+# - No AutoFDO or Propeller profile: CachyOS builds its repo kernel with profiles from
+#   its own CI, which are not published with the PKGBUILD. CONFIG_AUTOFDO_CLANG stays on
+#   as in the running config, without a profile.
+# - zfs, r8125 and dbg packages and the linux-cachyos-lto provides/replaces are dropped.
+
+_pkgsuffix=cachyos-ovlfix
+pkgbase="linux-$_pkgsuffix"
+pkgver=$LB_PKGVER
+pkgrel=$LB_PKGREL
+_srcname=linux
+pkgdesc='Linux EEVDF + LTO Cachy Sauce Kernel by CachyOS, 7.3.1 with overlayfs RCU-walk name snapshot fixes, built by localbuild'
+_kernver="$pkgver-$pkgrel"
+_kernuname="${pkgver}-${_pkgsuffix}"
+arch=('x86_64')
+url="https://github.com/CachyOS/linux-cachyos"
+license=('GPL-2.0-only')
+options=('!strip' '!debug' '!lto')
+makedepends=(bc binutils cpio gettext glibc libelf libgcc openssl pahole perl python tar
+             xxhash xz zlib zstd clang llvm lld)
+
+_nv_ver=615.78.08
+_nv_open_pkg="NVIDIA-kernel-module-source-${_nv_ver}"
+_nv_url="https://download.nvidia.com/XFree86/NVIDIA-kernel-module-source/${_nv_open_pkg}.tar.xz"
+# NVIDIA publishes this sha256 next to the tarball (.tar.xz.sha256sum).
+_nv_sha256=17b4f3d195a5ab1fad9aa1f195c9d3a4ad03aceda18bb9fb68a8bd33d7a000f6
+
+# Files read from the recipe directory. Their checksums are here so that a change to any
+# of them changes this PKGBUILD and with it the localbuild build ID.
+_lb_files=(
+  "59eb022acea61b49c40ba1f3378f4e2fcc7abf2328516b00f0de898f98f80ef3219e2a1d6cd470a191f25e6d008196913767ea0bd514d723df99a1b3b179163b  config"
+  "43386fb36a975bd5215d477bd2e11d91adbdc20393b9898788ee5734834aaeb6af83e8e493a0d20f6bd7fd6ecbff124f7877ede44c3beafb007b9c7effa44fe6  nvidia/0001-fix-dsc-correct-RC-parameter-tables-to-match-VESA-DS.patch"
+  "8106fe252012ca17f32c56877a98e047befe15c71adc0e6c97927760e08bfe7f78a8b71721470564514328c470f26345ec81796bd9dedd47a6c330d57205fae8  nvidia/0002-fix-dp-add-Bigscreen-Beyond-VR-headset-to-WAR-databa.patch"
+  "4731aa2e4bff627c27f61e9ef31a01bf33611b85085a35859b3ed5c903e9e3457ce78b1a7f471f7253b3c4f51ce8914dc299b36c552067ebbc77db091c90c502  nvidia/0004-Open-sysfs-config-from-the-userspace-root-on-7.3.patch"
+)
+
+# Config lines that depend only on the installed toolchain. Any other difference between
+# the recipe config and the final .config fails the build.
+_toolchain_lines='^(# )?CONFIG_(CC_VERSION_TEXT|GCC_VERSION|CLANG_VERSION|AS_VERSION|LD_VERSION|LLD_VERSION|PAHOLE_VERSION|RUSTC_[A-Z0-9_]*|RUST_IS_AVAILABLE|BINDGEN_VERSION_TEXT)[= ]'
+
+BUILD_FLAGS=(
+    CC=clang
+    LD=ld.lld
+    LLVM=1
+    LLVM_IAS=1
+)
+
+export KBUILD_BUILD_HOST=cachyos
+export KBUILD_BUILD_USER="$pkgbase"
+export KBUILD_BUILD_TIMESTAMP="$(date -Ru${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH})"
+
+_die() { error "$@" ; exit 1; }
+
+_jobs() { echo "${JOB_CORES:-$(nproc)}"; }
+
+# makepkg runs with --noextract under localbuild, so prepare() would be skipped.
+# build() calls this instead.
+_lb_prepare() {
+    [ -n "$LB_SRCDIR" ] && [ -n "$LB_RECIPE_DIR" ] || _die "build with localbuild"
+    (cd "$LB_RECIPE_DIR" && printf '%s\n' "${_lb_files[@]}" | b2sum -c --quiet) \
+        || _die "recipe files do not match the checksums in the PKGBUILD"
+
+    echo "Copying the patched tree..."
+    rm -rf "${srcdir:?}/$_srcname"
+    cp -a --reflink=auto "$LB_SRCDIR" "$srcdir/$_srcname"
+    # No .git, as in the CachyOS tarball, so setlocalversion adds nothing.
+    rm -rf "$srcdir/$_srcname/.git"
+
+    echo "Getting NVIDIA open module source ${_nv_ver}..."
+    local cache="${LB_WORK%/*}/sources"
+    mkdir -p "$cache"
+    if ! echo "$_nv_sha256  $cache/${_nv_open_pkg}.tar.xz" | sha256sum -c --quiet 2>/dev/null; then
+        curl -fL --retry 3 -o "$cache/${_nv_open_pkg}.tar.xz.part" "$_nv_url"
+        mv "$cache/${_nv_open_pkg}.tar.xz.part" "$cache/${_nv_open_pkg}.tar.xz"
+        echo "$_nv_sha256  $cache/${_nv_open_pkg}.tar.xz" | sha256sum -c --quiet \
+            || _die "NVIDIA source checksum mismatch"
+    fi
+    rm -rf "${srcdir:?}/${_nv_open_pkg}"
+    tar -xJf "$cache/${_nv_open_pkg}.tar.xz" -C "$srcdir"
+    local p
+    for p in "$LB_RECIPE_DIR"/nvidia/*.patch; do
+        echo "Applying NVIDIA patch ${p##*/}..."
+        patch -Np1 -d "$srcdir/${_nv_open_pkg}" < "$p"
+    done
+
+    cd "$srcdir/$_srcname"
+
+    echo "Setting version..."
+    echo "-$pkgrel" > localversion.10-pkgrel
+    echo "${pkgbase#linux}" > localversion.20-pkgname
+
+    echo "Setting config from the running CachyOS kernel..."
+    cp "$LB_RECIPE_DIR/config" .config
+    make "${BUILD_FLAGS[@]}" olddefconfig
+    if ! diff -u <(grep -E '^(# )?CONFIG_' "$LB_RECIPE_DIR/config" | grep -Ev "$_toolchain_lines") \
+                 <(grep -E '^(# )?CONFIG_' .config | grep -Ev "$_toolchain_lines"); then
+        _die "the final .config differs from the recipe config (see diff above)"
+    fi
+    echo "Toolchain lines that differ (allowed):"
+    diff <(grep -E "$_toolchain_lines" "$LB_RECIPE_DIR/config") \
+         <(grep -E "$_toolchain_lines" .config) || :
+
+    make "${BUILD_FLAGS[@]}" prepare
+    make -s kernelrelease > version
+    echo "Prepared $pkgbase version $(<version)"
+}
+
+_sign_modules() {
+    msg2 "Signing modules in $1"
+    local sign_script="${srcdir}/${_srcname}/scripts/sign-file"
+    local sign_key="$(grep -Po 'CONFIG_MODULE_SIG_KEY="\K[^"]*' "${srcdir}/${_srcname}/.config")"
+    if [[ ! "$sign_key" =~ ^/ ]]; then
+        sign_key="${srcdir}/${_srcname}/${sign_key}"
+    fi
+    local sign_cert="${srcdir}/${_srcname}/certs/signing_key.x509"
+    local hash_algo="$(grep -Po 'CONFIG_MODULE_SIG_HASH="\K[^"]*' "${srcdir}/${_srcname}/.config")"
+
+    find "$1" -type f -name '*.ko' -print \
+        -exec llvm-strip --strip-debug '{}' \; \
+        -exec "${sign_script}" "${hash_algo}" "${sign_key}" "${sign_cert}" '{}' \;
+}
+
+build() {
+    _lb_prepare
+
+    cd "$srcdir/$_srcname"
+    make "${BUILD_FLAGS[@]}" -j"$(_jobs)" all
+
+    make -C tools/bpf/bpftool vmlinux.h feature-clang-bpf-co-re=1
+
+    local MODULE_FLAGS=(
+       KERNEL_UNAME="${_kernuname}"
+       IGNORE_PREEMPT_RT_PRESENCE=1
+       SYSSRC="${srcdir}/${_srcname}"
+       SYSOUT="${srcdir}/${_srcname}"
+       IGNORE_CC_MISMATCH=yes
+    )
+
+    cd "${srcdir}/${_nv_open_pkg}"
+    CFLAGS= CXXFLAGS= LDFLAGS= make "${BUILD_FLAGS[@]}" "${MODULE_FLAGS[@]}" -j"$(_jobs)" modules
+}
+
+_package() {
+    pkgdesc="The $pkgdesc kernel and modules"
+    depends=('coreutils' 'kmod' 'initramfs')
+    optdepends=('wireless-regdb: to set the correct wireless channels of your country'
+                'linux-firmware: firmware images needed for some devices'
+                'scx-scheds: to use sched-ext schedulers')
+    provides=(VIRTUALBOX-GUEST-MODULES WIREGUARD-MODULE KSMBD-MODULE V4L2LOOPBACK-MODULE NTSYNC-MODULE VHBA-MODULE ADIOS-MODULE)
+
+    cd "$_srcname"
+
+    local modulesdir="$pkgdir/usr/lib/modules/$(<version)"
+
+    echo "Installing boot image..."
+    # systemd expects to find the kernel here to allow hibernation
+    # https://github.com/systemd/systemd/commit/edda44605f06a41fb86b7ab8128dcf99161d2344
+    install -Dm644 "$(make -s image_name)" "$modulesdir/vmlinuz"
+
+    # Used by mkinitcpio to name the kernel
+    echo "$pkgbase" | install -Dm644 /dev/stdin "$modulesdir/pkgbase"
+
+    echo "Installing modules..."
+    ZSTD_CLEVEL=19 make "${BUILD_FLAGS[@]}" INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 \
+        DEPMOD=/doesnt/exist  modules_install  # Suppress depmod
+
+    # remove build links
+    rm "$modulesdir"/build
+}
+
+_package-headers() {
+    pkgdesc="Headers and scripts for building modules for the $pkgdesc kernel"
+    depends=(binutils glibc libelf libgcc openssl pahole xxhash zlib zstd clang llvm lld
+             "${pkgbase}")
+    provides=(LINUX-HEADERS)
+
+    cd "${_srcname}"
+    local builddir="$pkgdir/usr/lib/modules/$(<version)/build"
+
+    echo "Installing build files..."
+    install -Dt "$builddir" -m644 .config Makefile Module.symvers System.map \
+        localversion.* version vmlinux
+    install -Dt "$builddir" -m644 tools/bpf/bpftool/vmlinux.h
+
+    install -Dt "$builddir/kernel" -m644 kernel/Makefile
+    install -Dt "$builddir/arch/x86" -m644 arch/x86/Makefile
+    cp -t "$builddir" -a scripts
+    ln -srt "$builddir" "$builddir/scripts/gdb/vmlinux-gdb.py"
+
+    # required when STACK_VALIDATION is enabled
+    install -Dt "$builddir/tools/objtool" tools/objtool/objtool
+
+    # required when DEBUG_INFO_BTF_MODULES is enabled
+    if [ -f tools/bpf/resolve_btfids/resolve_btfids ]; then
+        install -Dt "$builddir/tools/bpf/resolve_btfids" tools/bpf/resolve_btfids/resolve_btfids
+    fi
+
+    echo "Installing headers..."
+    cp -t "$builddir" -a include
+    cp -t "$builddir/arch/x86" -a arch/x86/include
+    install -Dt "$builddir/arch/x86/kernel" -m644 arch/x86/kernel/asm-offsets.s
+
+    install -Dt "$builddir/drivers/md" -m644 drivers/md/*.h
+    install -Dt "$builddir/net/mac80211" -m644 net/mac80211/*.h
+
+    # https://bugs.archlinux.org/task/13146
+    install -Dt "$builddir/drivers/media/i2c" -m644 drivers/media/i2c/msp3400-driver.h
+
+    # https://bugs.archlinux.org/task/20402
+    install -Dt "$builddir/drivers/media/usb/dvb-usb" -m644 drivers/media/usb/dvb-usb/*.h
+    install -Dt "$builddir/drivers/media/dvb-frontends" -m644 drivers/media/dvb-frontends/*.h
+    install -Dt "$builddir/drivers/media/tuners" -m644 drivers/media/tuners/*.h
+
+    # https://bugs.archlinux.org/task/71392
+    install -Dt "$builddir/drivers/iio/common/hid-sensors" -m644 drivers/iio/common/hid-sensors/*.h
+
+    echo "Installing KConfig files..."
+    find . -name 'Kconfig*' -exec install -Dm644 {} "$builddir/{}" \;
+
+    # Install .rmeta files if they exist
+    if compgen -G "rust/*.rmeta" 1>/dev/null; then
+        install -Dt "$builddir/rust" -m644 rust/*.rmeta
+    fi
+
+    # Install .so files if they exist
+    if compgen -G "rust/*.so" 1>/dev/null; then
+        install -Dt "$builddir/rust" rust/*.so
+    fi
+
+    # Install generated Rust files
+    if [ -d rust/kernel ]; then
+        while IFS= read -r -d "" _gen; do
+            install -Dm644 "$_gen" "$builddir/$_gen"
+        done < <(find rust -type f -name 'generated_*.rs' -print0)
+    fi
+
+    echo "Installing unstripped VDSO..."
+    make INSTALL_MOD_PATH="$pkgdir/usr" vdso_install \
+      link=  # Suppress build-id symlinks
+
+    echo "Removing unneeded architectures..."
+    local arch
+    for arch in "$builddir"/arch/*/; do
+        [[ $arch = */x86/ ]] && continue
+        echo "Removing $(basename "$arch")"
+        rm -r "$arch"
+    done
+
+    echo "Removing documentation..."
+    rm -r "$builddir/Documentation"
+
+    echo "Removing broken symlinks..."
+    find -L "$builddir" -type l -printf 'Removing %P\n' -delete
+
+    echo "Removing loose objects..."
+    find "$builddir" -type f -name '*.o' -printf 'Removing %P\n' -delete
+
+    echo "Stripping build tools..."
+    local file
+    while read -rd '' file; do
+        case "$(file -Sib "$file")" in
+            application/x-sharedlib\;*)      # Libraries (.so)
+                strip -v $STRIP_SHARED "$file" ;;
+            application/x-archive\;*)        # Libraries (.a)
+                strip -v $STRIP_STATIC "$file" ;;
+            application/x-executable\;*)     # Binaries
+                strip -v $STRIP_BINARIES "$file" ;;
+            application/x-pie-executable\;*) # Relocatable binaries
+                strip -v $STRIP_SHARED "$file" ;;
+        esac
+    done < <(find "$builddir" -type f -perm -u+x ! -name vmlinux -print0)
+
+    echo "Stripping vmlinux..."
+    strip -v $STRIP_STATIC "$builddir/vmlinux"
+
+    echo "Adding symlink..."
+    mkdir -p "$pkgdir/usr/src"
+    ln -sr "$builddir" "$pkgdir/usr/src/$pkgbase"
+}
+
+_package-nvidia-open(){
+    pkgdesc="nvidia open modules of ${_nv_ver} driver for the ${pkgbase} kernel"
+    depends=("$pkgbase=$_kernver" "nvidia-utils=${_nv_ver}" "libglvnd")
+    provides=('NVIDIA-MODULE')
+    conflicts=("$pkgbase-nvidia")
+    license=('MIT AND GPL-2.0-only')
+
+    cd "$_srcname"
+    local modulesdir="$pkgdir/usr/lib/modules/$(<version)/extramodules"
+
+    cd "${srcdir}/${_nv_open_pkg}"
+    install -dm755 "${modulesdir}"
+    install -m644 kernel-open/*.ko "${modulesdir}"
+    install -Dt "$pkgdir/usr/share/licenses/${pkgname}" -m644 COPYING
+
+    _sign_modules "${modulesdir}"
+    find "$pkgdir" -name '*.ko' -exec zstd --rm -19 -T0 {} +
+}
+
+pkgname=("$pkgbase" "$pkgbase-headers" "$pkgbase-nvidia-open")
+for _p in "${pkgname[@]}"; do
+    eval "package_$_p() {
+    $(declare -f "_package${_p#$pkgbase}")
+    _package${_p#$pkgbase}
+    }"
+done
