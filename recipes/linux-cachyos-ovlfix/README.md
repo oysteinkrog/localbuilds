@@ -56,3 +56,13 @@ added to each message. They apply on 7.3.1 without changes.
 
 `nvidia/` holds the three NVIDIA patches from CachyOS kernel-patches (commit
 542948508e70, `7.3/misc/nvidia/`), applied to the NVIDIA source as CachyOS does.
+
+## Installed on the home desktop (2026-11-05 20:20)
+
+Installed with `pacman -U` (all three packages) after an Astra review. Boot setup:
+`BOOT_ORDER="*ovlfix, linux-cachyos, *lts, *fallback, Snapshots"` in `/etc/default/limine`,
+then `limine-update`, so ovlfix is the default entry and the stock kernel is the next one.
+`remember_last_entry: no` in `/boot/limine.conf`, so the default stays ovlfix after a
+fallback boot. Config enrollment is off (default), so the hand edit is safe.
+Remove when CachyOS ships a kernel with 0b691c3c59a5 and 51628610f918; put BOOT_ORDER back
+to `"*, *lts, *fallback, Snapshots"` then.
