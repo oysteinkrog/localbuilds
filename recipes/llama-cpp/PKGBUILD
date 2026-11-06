@@ -1,0 +1,37 @@
+# Built by localbuild from the worktree in $LB_SRCDIR; not for use with plain makepkg.
+pkgname=llama.cpp-local
+pkgver=$LB_PKGVER
+pkgrel=$LB_PKGREL
+pkgdesc="llama.cpp with CUDA (ggml-org/llama.cpp), built by localbuild"
+arch=(x86_64)
+url="https://github.com/ggml-org/llama.cpp"
+license=(MIT)
+depends=(glibc gcc-libs cuda)
+makedepends=(cmake git)
+provides=(llama.cpp)
+conflicts=(llama.cpp llama.cpp-cuda llama.cpp-vulkan)
+options=(!debug !lto)
+
+# localbuild runs makepkg with --noextract, which skips prepare(), so everything is in build().
+# The tree is exported so the worktree stays clean. The shared libraries go to a private
+# folder that the binaries find through an rpath, so they never clash with other ggml copies.
+# GGML_NATIVE=OFF keeps the CPU code portable; CUDA covers sm_86 and sm_120.
+build() {
+    mkdir -p llama-src
+    git -C "$LB_SRCDIR" archive HEAD | tar -x -C llama-src
+    cmake -S llama-src -B build -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib/llama.cpp-local \
+        -DCMAKE_INSTALL_RPATH=/usr/lib/llama.cpp-local \
+        -DGGML_NATIVE=OFF -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="86;120" \
+        -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF \
+        -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_SERVER=ON
+    # 8 jobs: each nvcc process for the CUDA kernels can take over 1 GB.
+    cmake --build build --parallel 8
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+    rm -rf "$pkgdir/usr/include" "$pkgdir/usr/lib/llama.cpp-local/cmake" \
+        "$pkgdir/usr/lib/llama.cpp-local/pkgconfig"
+    install -Dm644 llama-src/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
