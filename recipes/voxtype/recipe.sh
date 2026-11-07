@@ -14,7 +14,7 @@ SRC=$HOME/projects/voxtype   # my forks live in ~/projects; ~/work until the off
 KIND=pkg
 # cuda: NVIDIA GPU (package voxtype-cuda-local). cpu: no NVIDIA (voxtype-cpu-local).
 VARIANTS="cuda cpu"
-PIN=1b7fa852b783100acc66b5cd2519a9c6fe8571c2
+PIN=d019b47efb9bf3cde352b2ff5a9e2207677145ce
 
 lb_pkgver() {
     local ver
