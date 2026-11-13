@@ -13,8 +13,9 @@ SRC=$HOME/projects/voxtype   # my forks live in ~/projects; ~/work until the off
 [ -d "$SRC" ] || SRC=$HOME/work/voxtype
 KIND=pkg
 # cuda: NVIDIA GPU (package voxtype-cuda-local). cpu: no NVIDIA (voxtype-cpu-local).
-VARIANTS="cuda cpu"
-PIN=d019b47efb9bf3cde352b2ff5a9e2207677145ce
+# tensorrt: the cuda build plus TensorRT for Cohere (voxtype-tensorrt-local).
+VARIANTS="cuda cpu tensorrt"
+PIN=a0ec40ceb474f89f169e20a1c08811e1bbaa7c67
 
 lb_pkgver() {
     local ver

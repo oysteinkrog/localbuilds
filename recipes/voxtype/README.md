@@ -25,6 +25,41 @@ voxtype push-to-talk dictation with CUDA ONNX engines, engine_isolation and a li
 - The systemd user unit runs this binary directly, so `voxtype setup` resetting
   `/usr/bin/voxtype` does not change the daemon.
 
+## TensorRT variant
+
+`localbuild build voxtype@tensorrt` makes `voxtype-tensorrt-local`: the cuda build plus the
+`cohere-tensorrt` feature. It still uses CUDA until the config says otherwise:
+
+```toml
+[onnx]
+gpu_provider = "tensorrt"
+```
+
+- voxtype-bin's ONNX Runtime has no TensorRT provider, so this variant bundles Microsoft's
+  `onnxruntime-linux-x64-gpu_cuda13-1.24.4.tgz` (sha256 checked in the PKGBUILD) into
+  `/usr/lib/voxtype-local/` instead of the symlinks. `build()` downloads it into the
+  recipe's `sources/` cache, because fork builds run makepkg with `--noextract`.
+- TensorRT itself is not in the package. ONNX Runtime 1.24 needs TensorRT 10 for CUDA 13
+  (`libnvinfer.so.10`, `libnvonnxparser.so.10`, `libnvinfer_plugin.so.10`, and the
+  builder resource for the card). Arch's `tensorrt` is 11.x and does not load. Point the
+  service at a TensorRT 10 folder with a local drop-in, which is machine config, not
+  package content:
+
+  ```ini
+  # ~/.config/systemd/user/voxtype.service.d/tensorrt.conf
+  [Service]
+  Environment=LD_LIBRARY_PATH=<folder with libnvinfer.so.10>
+  ```
+
+- Without `libnvinfer.so.10`, or when TensorRT fails to build an engine, voxtype logs why
+  and uses CUDA. A failed build leaves a `FAILED` file in the model's engine folder under
+  `~/.cache/voxtype/tensorrt`, so later starts skip TensorRT for that model.
+- Measured on 2026-11-13: `cohere-transcribe-q4f16` gains nothing. Its encoder's 434
+  matrix multiplies are int4 `MatMulNBits` nodes and its 48 attention blocks are
+  `MultiHeadAttention`, both ONNX Runtime contrib ops that TensorRT cannot parse, and
+  ONNX Runtime 1.24.4 then refuses the graph (an unshaped subgraph input). See the
+  voxtype fork's `docs/CONFIGURATION.md` `[onnx]` section.
+
 ## CPU target
 
 The package is built for x86-64-v3 (AVX2, FMA, BMI2), not for the build host's CPU:
