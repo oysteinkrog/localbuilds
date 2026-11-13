@@ -1,12 +1,16 @@
 # Built by localbuild from the worktree in $LB_SRCDIR; not for use with plain makepkg.
 # Variant cuda: the ONNX engines on an NVIDIA GPU. Variant cpu: the same engines on the CPU,
 # for a machine without NVIDIA. Variant tensorrt: the cuda build plus TensorRT, which the
-# config turns on with [onnx] gpu_provider = "tensorrt". All install to
-# /usr/lib/voxtype-local, so one at a time.
+# config turns on with [onnx] gpu_provider = "tensorrt". Variant ort129: the cuda build
+# with ONNX Runtime 1.29.1, which can run Cohere's decoder on the GPU when the config sets
+# [cohere] decoder_gpu = true. All install to /usr/lib/voxtype-local, so one at a time.
+_ortver=1.24.4
 case "$LB_VARIANT" in
     cuda) _ep=cuda; conflicts=(voxtype-cpu-local) ;;
     cpu) _ep=cpu; conflicts=(voxtype-cuda-local) ;;
-    tensorrt) _ep=tensorrt; conflicts=(voxtype-cuda-local voxtype-cpu-local) ;;
+    tensorrt) _ep=tensorrt; conflicts=(voxtype-cuda-local voxtype-cpu-local voxtype-cuda-ort129-local) ;;
+    ort129) _ep=cuda-ort129; _ortver=1.29.1
+        conflicts=(voxtype-cuda-local voxtype-cpu-local voxtype-tensorrt-local) ;;
     *) echo "PKGBUILD: unknown variant '$LB_VARIANT'" >&2; exit 1 ;;
 esac
 pkgname=voxtype-$_ep-local
@@ -28,11 +32,15 @@ provides=(voxtype-local)
 options=(!lto !debug !strip)
 
 _ortdir=/usr/lib/voxtype/cuda-13
-# voxtype-bin's ONNX Runtime has no TensorRT provider, so the tensorrt variant bundles
-# Microsoft's GPU release of the same version (the same build as its provider libraries).
-_ortver=1.24.4
+# The tensorrt and ort129 variants bundle Microsoft's GPU release of ONNX Runtime instead
+# of linking voxtype-bin's: its 1.24.4 build has no TensorRT provider, and 1.29.1 is the
+# first release whose CUDA GroupQueryAttention kernel takes attention_bias.
 _orturl=https://github.com/microsoft/onnxruntime/releases/download/v$_ortver/onnxruntime-linux-x64-gpu_cuda13-$_ortver.tgz
-_ortsha=fdc6eb18317b4eaeda8b3b86595e5da7e853f72bac67ccac9b04ffc20c9f7fe0
+case "$_ortver" in
+    1.24.4) _ortsha=fdc6eb18317b4eaeda8b3b86595e5da7e853f72bac67ccac9b04ffc20c9f7fe0 ;;
+    1.29.1) _ortsha=0e948660440e1e53ce555f2be3d03fd097d006fd7d52255eda59280e059ad0df ;;
+esac
+_bundle_ort() { [ "$_ep" = tensorrt ] || [ "$_ep" = cuda-ort129 ]; }
 # Fork builds run makepkg with --noextract, which skips source=, so build() fetches it
 # into the recipe's download cache.
 _ortsrc() { echo "$LB_SRCDIR/../../sources/onnxruntime-linux-x64-gpu_cuda13-$_ortver.tgz"; }
@@ -50,11 +58,15 @@ build() {
         export OPENSSL_LIB_DIR=/usr/lib/openssl-3 OPENSSL_INCLUDE_DIR=/usr/include/openssl-3
     fi
     local features=parakeet-load-dynamic,onnx-load-dynamic,osd-gtk4,osd-vo
-    if [ "$_ep" = cuda ]; then
+    if [ "$_ep" = cuda ] || [ "$_ep" = cuda-ort129 ]; then
         features+=,cohere-cuda,parakeet-cuda
     elif [ "$_ep" = tensorrt ]; then
         # TensorRT for Cohere only; the live preview's Parakeet runs on the CPU.
         features+=,cohere-cuda,parakeet-cuda,cohere-tensorrt
+    else
+        features+=,cohere,parakeet
+    fi
+    if _bundle_ort; then
         local tgz; tgz=$(_ortsrc)
         if ! echo "$_ortsha  $tgz" | sha256sum -c --quiet 2>/dev/null; then
             mkdir -p "$(dirname "$tgz")"
@@ -64,8 +76,6 @@ build() {
         fi
         mkdir -p "$srcdir/ort"
         tar -xzf "$tgz" -C "$srcdir/ort" --strip-components=2 --wildcards '*/lib/*.so*'
-    else
-        features+=,cohere,parakeet
     fi
     unset CFLAGS CXXFLAGS
     # One package for every machine: makepkg.conf.d/rust.conf may set
@@ -87,7 +97,7 @@ package() {
     done
     # ort/load-dynamic opens libonnxruntime.so next to the executable.
     local f
-    if [ "$_ep" = tensorrt ]; then
+    if _bundle_ort; then
         cp -a "$srcdir/ort/." "$pkgdir/usr/lib/voxtype-local/"
     else
         for f in libonnxruntime.so libonnxruntime.so.1.24.4 libonnxruntime_providers_cuda.so \

@@ -60,6 +60,32 @@ gpu_provider = "tensorrt"
   ONNX Runtime 1.24.4 then refuses the graph (an unshaped subgraph input). See the
   voxtype fork's `docs/CONFIGURATION.md` `[onnx]` section.
 
+## ONNX Runtime 1.29 variant
+
+`localbuild build voxtype@ort129` makes `voxtype-cuda-ort129-local`: the cuda build with
+Microsoft's `onnxruntime-linux-x64-gpu_cuda13-1.29.1.tgz` bundled in
+`/usr/lib/voxtype-local/` (sha256 checked in the PKGBUILD, downloaded by `build()` like the
+tensorrt variant). ONNX Runtime 1.29 is the first release whose CUDA GroupQueryAttention
+kernel takes the `attention_bias` input of Cohere's decoder, so this build can run the
+decoder on the GPU:
+
+```toml
+[cohere]
+decoder_gpu = true
+```
+
+The default stays `false` (decoder on the CPU, as in the cuda variant). Measured on
+2026-11-13, RTX 3060 Ti, `cohere-transcribe-q4f16`, model loaded:
+
+| Clip | 1.24.4, decoder on CPU | 1.29.1, decoder on CPU | 1.29.1, decoder on GPU |
+|---|---|---|---|
+| 20 s | 1.8 to 2.9 s, 2210 MiB | 1.6 to 1.9 s, 2210 MiB | 0.94 to 1.03 s, 2368 to 2400 MiB |
+| 89 s | 8.1 to 10.8 s, 2210 MiB | 9.3 to 9.7 s, 2210 MiB | 1.9 to 2.4 s, 2528 MiB |
+
+The text was the same in every run. The GPU decoder holds 160 to 320 MiB more GPU memory,
+growing with the clip length. With ONNX Runtime 1.24.4 and `decoder_gpu = true`, the first
+decoder step fails and voxtype moves the decoder back to the CPU.
+
 ## CPU target
 
 The package is built for x86-64-v3 (AVX2, FMA, BMI2), not for the build host's CPU:
