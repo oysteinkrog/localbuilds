@@ -42,6 +42,7 @@ _lb_files=(
   "43386fb36a975bd5215d477bd2e11d91adbdc20393b9898788ee5734834aaeb6af83e8e493a0d20f6bd7fd6ecbff124f7877ede44c3beafb007b9c7effa44fe6  nvidia/0001-fix-dsc-correct-RC-parameter-tables-to-match-VESA-DS.patch"
   "8106fe252012ca17f32c56877a98e047befe15c71adc0e6c97927760e08bfe7f78a8b71721470564514328c470f26345ec81796bd9dedd47a6c330d57205fae8  nvidia/0002-fix-dp-add-Bigscreen-Beyond-VR-headset-to-WAR-databa.patch"
   "4731aa2e4bff627c27f61e9ef31a01bf33611b85085a35859b3ed5c903e9e3457ce78b1a7f471f7253b3c4f51ce8914dc299b36c552067ebbc77db091c90c502  nvidia/0004-Open-sysfs-config-from-the-userspace-root-on-7.3.patch"
+  "d59271de4510ce487053ec51449398287038bb154d8882f692fd4d7eca4eea2a2bf14c74f102fc30cfaf5fafe05ca617a7df088fde6a57098d38a174be1a0aeb  nvidia/0005-nvidia-drm-allocate-the-atomic-state-with-kvzalloc.patch"
 )
 
 # Config lines that depend only on the installed toolchain. Any other difference between

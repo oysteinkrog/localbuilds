@@ -55,7 +55,16 @@ linux-cachyos-ovlfix-headers linux-cachyos-ovlfix`. The hooks remove the Limine 
 added to each message. They apply on 7.3.1 without changes.
 
 `nvidia/` holds the three NVIDIA patches from CachyOS kernel-patches (commit
-542948508e70, `7.3/misc/nvidia/`), applied to the NVIDIA source as CachyOS does.
+542948508e70, `7.3/misc/nvidia/`), applied to the NVIDIA source as CachyOS does, plus
+one local NVIDIA patch:
+
+| NVIDIA patch | What | Upstream-Status |
+|---|---|---|
+| 0005-nvidia-drm-allocate-the-atomic-state-with-kvzalloc | `nv_drm_atomic_state_alloc` used kzalloc for a 16744-byte struct, an order-3 allocation on every atomic commit. With fragmented RAM it ran global OOM kills with free swap. kvzalloc falls back to vmalloc; the state is CPU-only (no DMA) | local-only |
+
+The packages built with 0005 have the same version (7.3.1-1) as the ones without it.
+The kernel is rebuilt too and gets a new module signing key, so install all three
+packages together (see Installing), not the nvidia-open package alone.
 
 ## Installed on the home desktop (2026-11-05 20:20)
 
