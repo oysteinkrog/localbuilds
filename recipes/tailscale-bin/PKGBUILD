@@ -1,0 +1,30 @@
+# Built by localbuild (binary mode): LB_PKGVER is the Tailscale release, LB_SHA512 its checksum.
+pkgname=tailscale-bin-local
+pkgver=$LB_PKGVER
+pkgrel=$LB_PKGREL
+pkgdesc="Tailscale mesh VPN client, upstream static release binaries"
+arch=(x86_64)
+url='https://tailscale.com'
+license=(BSD-3-Clause)
+depends=(glibc)
+provides=("tailscale=$pkgver")
+conflicts=(tailscale)
+backup=(etc/default/tailscaled)
+options=(!strip !debug)
+source=("tailscale_${pkgver}_amd64.tgz::https://pkgs.tailscale.com/stable/tailscale_${pkgver}_amd64.tgz")
+sha512sums=("$LB_SHA512")
+
+package() {
+    local d="$srcdir/tailscale_${pkgver}_amd64"
+    install -Dm755 "$d/tailscale" "$pkgdir/usr/bin/tailscale"
+    install -Dm755 "$d/tailscaled" "$pkgdir/usr/bin/tailscaled"
+    install -Dm644 "$d/systemd/tailscaled.service" "$pkgdir/usr/lib/systemd/system/tailscaled.service"
+    install -Dm644 "$d/systemd/tailscale-online.target" "$pkgdir/usr/lib/systemd/system/tailscale-online.target"
+    install -Dm644 "$d/systemd/tailscale-wait-online.service" "$pkgdir/usr/lib/systemd/system/tailscale-wait-online.service"
+    install -Dm644 "$d/systemd/tailscaled.defaults" "$pkgdir/etc/default/tailscaled"
+    install -dm755 "$pkgdir/usr/share/bash-completion/completions" "$pkgdir/usr/share/zsh/site-functions" \
+        "$pkgdir/usr/share/fish/vendor_completions.d"
+    "$d/tailscale" completion bash >"$pkgdir/usr/share/bash-completion/completions/tailscale"
+    "$d/tailscale" completion zsh >"$pkgdir/usr/share/zsh/site-functions/_tailscale"
+    "$d/tailscale" completion fish >"$pkgdir/usr/share/fish/vendor_completions.d/tailscale.fish"
+}
