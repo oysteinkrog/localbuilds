@@ -1,11 +1,12 @@
 # NVIDIA open kernel modules 615.78.08 for the linux-cachyos kernel, with the
 # CachyOS 7.3 patches and the same local changes as the nvidia-open recipe (RM API
-# lock relief, NVreg_RmLockRelief; 4 KiB pages for the client shadow fault buffer).
+# lock relief, NVreg_RmLockRelief; 4 KiB pages for the client shadow fault buffer), plus
+# kvzalloc for the DRM atomic state (no order-3 allocation, so no OOM kills from it).
 # Built as the same pacman package name, linux-cachyos-nvidia-open-local, so it
 # replaces whichever nvidia-open build is installed. It exists to go back to the 615
 # driver, which had no "nv_flip == NULL" flip timeouts (620.70.06 had 21 in 4 days).
 #
-# Changes live on the fork branch oystein/615.78.08-rmlock-yield-v2 (off tag 615.78.08).
+# Changes live on the fork branch oystein/615.78.08-rmlock-yield-v3 (off tag 615.78.08).
 # Install it only together with nvidia-utils 615.78.08 and the matching userspace
 # packages (see README.md); `localbuild install` alone would leave the userspace at 620.
 
@@ -14,7 +15,7 @@ FORK=https://github.com/oysteinkrog/open-gpu-kernel-modules.git
 SRC=$HOME/src/open-gpu-kernel-modules
 MODE=fork
 KIND=pkg
-PIN=17468131d629e4e9c78ff81b6d37ca685da8b385
+PIN=61ba9c142e56c77e3ec3babf12035928de28ae77
 
 lb_pkgver() {
     echo "615.78.08.r$(git -C "$LB_WORK/src" rev-list --count 615.78.08..HEAD).g${LB_COMMIT:0:10}"
