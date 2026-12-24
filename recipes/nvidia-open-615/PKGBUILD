@@ -1,10 +1,13 @@
 # Built by localbuild from the fork worktree in $LB_SRCDIR; not for use with plain makepkg.
 # Build steps copied from the CachyOS linux-cachyos 7.3.0-4 PKGBUILD (unchanged in 7.3.4) (_build_nvidia_open),
 # which builds with clang (LTO kernel) and ships the modules uncompressed then zstd -19.
-pkgname=linux-cachyos-nvidia-open-local
+# The kernel package to build for: linux-cachyos, or linux-cachyos-<variant> for a
+# variant from recipe.sh (localbuild exports LB_VARIANT).
+_kernpkg=linux-cachyos${LB_VARIANT:+-$LB_VARIANT}
+pkgname=$_kernpkg-nvidia-open-local
 pkgver=$LB_PKGVER
 pkgrel=$LB_PKGREL
-# The module tree that belongs to the linux-cachyos package (not -lts).
+# The module tree that belongs to the $_kernpkg package (not -lts).
 # NVIDIA_KERNEL_BUILD / NVIDIA_KERNEL_PKGVER build for a kernel that is not installed yet
 # (extracted linux-cachyos-headers package), see recipe.sh.
 if [ -n "${NVIDIA_KERNEL_BUILD:-}" ]; then
@@ -12,18 +15,18 @@ if [ -n "${NVIDIA_KERNEL_BUILD:-}" ]; then
     _kernuname=$(cat "$_kernsrc/version")
     _kernpkgver=${NVIDIA_KERNEL_PKGVER:?set NVIDIA_KERNEL_PKGVER with NVIDIA_KERNEL_BUILD}
 else
-    _kernuname=$(for _d in /usr/lib/modules/*/; do [ "$(cat "$_d/pkgbase" 2>/dev/null)" = linux-cachyos ] && basename "$_d"; done | tail -1)
+    _kernuname=$(for _d in /usr/lib/modules/*/; do [ "$(cat "$_d/pkgbase" 2>/dev/null)" = "$_kernpkg" ] && basename "$_d"; done | tail -1)
     _kernsrc=/usr/lib/modules/$_kernuname/build
-    _kernpkgver=$(pacman -Q linux-cachyos | awk '{print $2}')
+    _kernpkgver=$(pacman -Q "$_kernpkg" | awk '{print $2}')
 fi
-pkgdesc="NVIDIA open modules 615.78.08 for linux-cachyos $_kernpkgver, with RM API lock relief and the CVE-2026-65152 fix (oysteinkrog fork), built by localbuild"
+pkgdesc="NVIDIA open modules 615.78.08 for $_kernpkg $_kernpkgver, with RM API lock relief and the CVE-2026-65152 fix (oysteinkrog fork), built by localbuild"
 arch=(x86_64)
 url="https://github.com/oysteinkrog/open-gpu-kernel-modules"
 license=('MIT AND GPL-2.0-only')
-depends=("linux-cachyos=$_kernpkgver" "nvidia-utils=615.78.08" libglvnd)
-makedepends=(clang lld llvm linux-cachyos-headers)
-provides=(NVIDIA-MODULE "linux-cachyos-nvidia-open=$_kernpkgver")
-conflicts=(linux-cachyos-nvidia-open linux-cachyos-nvidia linux-cachyos-nvidia-580xx)
+depends=("$_kernpkg=$_kernpkgver" "nvidia-utils=615.78.08" libglvnd)
+makedepends=(clang lld llvm "$_kernpkg-headers")
+provides=(NVIDIA-MODULE "$_kernpkg-nvidia-open=$_kernpkgver")
+conflicts=("$_kernpkg-nvidia-open" "$_kernpkg-nvidia" "$_kernpkg-nvidia-580xx")
 options=(!debug !strip)
 
 # localbuild runs makepkg with --noextract, which skips prepare(), so everything is in build().

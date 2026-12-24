@@ -32,8 +32,21 @@ The GSP firmware stays at 615.78.08.
 595.112.13 kernel change ported; firmware and other write paths not verified.
 The GSP firmware files also changed in 580.196.11 and 595.112.13, and it is not known what changed in them. A fix that is only in the firmware would be missing here.
 
-This package covers the linux-cachyos kernel only. The stock `linux-cachyos-lts-nvidia-open`
+Each build covers one kernel package only (see Variants). The stock `linux-cachyos-lts-nvidia-open`
 615.78.08 package does not have the fix.
+
+## Variants
+
+| Build | Kernel package | Built package |
+|---|---|---|
+| `nvidia-open-615` | `linux-cachyos` | `linux-cachyos-nvidia-open-local` |
+| `nvidia-open-615@ovlfix` | `linux-cachyos-ovlfix` | `linux-cachyos-ovlfix-nvidia-open-local`, which replaces `linux-cachyos-ovlfix-nvidia-open` |
+
+The source is the same. It has all four NVIDIA patches of the `linux-cachyos-ovlfix` recipe:
+4772c84, 0cf9904 and 689e986 have the same patch ids as 0001, 0002 and 0004, and 61ba9c1 makes
+the same code change as 0005. The modules are not signed, because the signing key of that
+kernel build is not in its headers package. The kernel loads them but sets the unsigned-module
+taint flag. `localbuild status` lists only the default build.
 
 ## When to stop using this recipe
 

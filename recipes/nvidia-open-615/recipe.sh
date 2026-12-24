@@ -18,6 +18,10 @@ SRC=$HOME/src/open-gpu-kernel-modules
 MODE=fork
 KIND=pkg
 PIN=4047988e2f270dfd1fb28bef19d21435f71bb0e6
+# nvidia-open-615 builds for linux-cachyos. nvidia-open-615@ovlfix builds the same source
+# for linux-cachyos-ovlfix. VARIANTS is set only when a variant is asked for, because a
+# recipe that always sets it cannot be built without one.
+[ -z "$LB_VARIANT" ] || VARIANTS=ovlfix
 
 lb_pkgver() {
     echo "615.78.08.r$(git -C "$LB_WORK/src" rev-list --count 615.78.08..HEAD).g${LB_COMMIT:0:10}"
@@ -32,14 +36,15 @@ lb_check() {
     esac
 }
 
-# The module is built against the installed linux-cachyos headers. The userspace
+# The module is built against the installed headers of the target kernel package. The userspace
 # version is fixed at 615.78.08 (the target), not read from pacman, so the build ID
 # stays the same before and after the userspace is moved back.
 lb_system_inputs() {
+    local k=linux-cachyos${LB_VARIANT:+-$LB_VARIANT}
     if [ -n "${NVIDIA_KERNEL_PKGVER:-}" ]; then
-        printf 'linux-cachyos %s\nlinux-cachyos-headers %s\n' "$NVIDIA_KERNEL_PKGVER" "$NVIDIA_KERNEL_PKGVER"
+        printf '%s %s\n%s-headers %s\n' "$k" "$NVIDIA_KERNEL_PKGVER" "$k" "$NVIDIA_KERNEL_PKGVER"
     else
-        pacman -Q linux-cachyos linux-cachyos-headers 2>&1 || true
+        pacman -Q "$k" "$k-headers" 2>&1 || true
     fi
     printf 'nvidia-utils 615.78.08\n'
     pacman -Q clang lld 2>&1 || true
