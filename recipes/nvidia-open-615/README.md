@@ -29,6 +29,9 @@ notifiers, USERD, semaphore and notifier writes, and the SM debugger controls. T
 `kernel_graphics.c` hunk of 595.112.13 is left out: it is a separate fix that 580.196.11 does not have.
 The GSP firmware stays at 615.78.08.
 
+Change ported, not proven complete: the GSP firmware files also changed in 580.196.11 and 595.112.13,
+and it is not known what changed in them. A fix that is only in the firmware would be missing here.
+
 This package covers the linux-cachyos kernel only. The stock `linux-cachyos-lts-nvidia-open`
 615.78.08 package does not have the fix.
 
