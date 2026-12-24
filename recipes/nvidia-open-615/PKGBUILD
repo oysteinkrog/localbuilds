@@ -16,7 +16,7 @@ else
     _kernsrc=/usr/lib/modules/$_kernuname/build
     _kernpkgver=$(pacman -Q linux-cachyos | awk '{print $2}')
 fi
-pkgdesc="NVIDIA open modules 615.78.08 for linux-cachyos $_kernpkgver, with RM API lock relief (oysteinkrog fork), built by localbuild"
+pkgdesc="NVIDIA open modules 615.78.08 for linux-cachyos $_kernpkgver, with RM API lock relief and the CVE-2026-65152 fix (oysteinkrog fork), built by localbuild"
 arch=(x86_64)
 url="https://github.com/oysteinkrog/open-gpu-kernel-modules"
 license=('MIT AND GPL-2.0-only')

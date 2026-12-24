@@ -6,7 +6,9 @@
 # replaces whichever nvidia-open build is installed. It exists to go back to the 615
 # driver, which had no "nv_flip == NULL" flip timeouts (620.70.06 had 21 in 4 days).
 #
-# Changes live on the fork branch oystein/615.78.08-rmlock-yield-v3 (off tag 615.78.08).
+# It also carries the CVE-2026-65152 fix from 595.112.13, since no 615 release has it.
+#
+# Changes live on the fork branch oystein/615.78.08-rmlock-yield-v4 (off tag 615.78.08).
 # Install it only together with nvidia-utils 615.78.08 and the matching userspace
 # packages (see README.md); `localbuild install` alone would leave the userspace at 620.
 
@@ -15,7 +17,7 @@ FORK=https://github.com/oysteinkrog/open-gpu-kernel-modules.git
 SRC=$HOME/src/open-gpu-kernel-modules
 MODE=fork
 KIND=pkg
-PIN=61ba9c142e56c77e3ec3babf12035928de28ae77
+PIN=77ddca58b6d9f1895598f051e5b006a622bb153d
 
 lb_pkgver() {
     echo "615.78.08.r$(git -C "$LB_WORK/src" rev-list --count 615.78.08..HEAD).g${LB_COMMIT:0:10}"
