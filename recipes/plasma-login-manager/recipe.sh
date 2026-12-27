@@ -1,14 +1,14 @@
 # Plasma Login Manager 6.8.3 with a setting to turn off the wallpaper blur on the login
 # screen, as the pacman package plasma-login-manager-local. It replaces the distro package.
 #
-# Changes live on the fork branch oystein/no-wallpaper-blur-6.8.3 (off v6.8.3). See README.md for
+# Changes live on the fork branch oystein/no-wallpaper-blur-6.8.3-face (off v6.8.3). See README.md for
 # how to move to a new Plasma release.
 
 UPSTREAM=https://invent.kde.org/plasma/plasma-login-manager.git
 FORK=https://github.com/oysteinkrog/plasma-login-manager.git
 MODE=fork
 KIND=pkg
-PIN=70e8d31e623421fba459f4ba1558ec7784e155e4
+PIN=e5bf4d8c80580251aa06c5a9a10125103f56ffbc
 
 lb_pkgver() {
     local base
@@ -19,7 +19,7 @@ lb_pkgver() {
 lb_check() {
     case "$(pacman -Si plasma-login-manager 2>/dev/null | awk '/^Version/{print $3; exit}')" in
         6.8.3-*|"") ;;
-        *) warn "plasma-login-manager: the repos moved past 6.8.3; rebase oystein/no-wallpaper-blur-6.8.3 (see recipes/plasma-login-manager/README.md)" ;;
+        *) warn "plasma-login-manager: the repos moved past 6.8.3; rebase oystein/no-wallpaper-blur-6.8.3-face (see recipes/plasma-login-manager/README.md)" ;;
     esac
 }
 

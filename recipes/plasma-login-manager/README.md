@@ -6,7 +6,8 @@ plasma-login-manager 6.8.3 PKGBUILD.
 
 | Fork branch | Commit | Why |
 |---|---|---|
-| `oystein/no-wallpaper-blur-6.8.3` | 1 commit on v6.8.3 | adds `BlurWallpaper` in `[Greeter]` of `/etc/plasmalogin.conf`. The greeter blurs, dims and recolours the wallpaper behind the login form, which hides the shader wallpaper. `BlurWallpaper=false` keeps it sharp. The default is true, so upstream behaviour is unchanged |
+| `oystein/no-wallpaper-blur-6.8.3-face` | first of 2 commits on v6.8.3 | adds `BlurWallpaper` in `[Greeter]` of `/etc/plasmalogin.conf`. The greeter blurs, dims and recolours the wallpaper behind the login form, which hides the shader wallpaper. `BlurWallpaper=false` keeps it sharp. The default is true, so upstream behaviour is unchanged |
+| `oystein/no-wallpaper-blur-6.8.3-face` | second commit | adds `FaceSize` in `[Greeter]`: the width of the user picture in grid units, from 7 (upstream size, the default) to 20. 14 is twice as wide |
 
 Upstream-Status: local-only, not sent upstream.
 

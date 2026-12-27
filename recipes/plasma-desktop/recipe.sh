@@ -1,14 +1,14 @@
 # Plasma Desktop 6.8.3 with a setting to turn off the lock screen wallpaper blur, as the
 # pacman package plasma-desktop-local. It replaces the distro package.
 #
-# Changes live on the fork branch oystein/no-lockscreen-blur-6.8.3 (off v6.8.3). See
+# Changes live on the fork branch oystein/no-lockscreen-blur-6.8.3-face (off v6.8.3). See
 # README.md for how to move to a new Plasma release.
 
 UPSTREAM=https://invent.kde.org/plasma/plasma-desktop.git
 FORK=https://github.com/oysteinkrog/plasma-desktop.git
 MODE=fork
 KIND=pkg
-PIN=9e92fd2298e761e44b95193f2e689592977085a9
+PIN=6f4689616fbd73fc47da523b85034b2a24fc751f
 
 lb_pkgver() {
     local base
@@ -19,7 +19,7 @@ lb_pkgver() {
 lb_check() {
     case "$(pacman -Si plasma-desktop 2>/dev/null | awk '/^Version/{print $3; exit}')" in
         6.8.3-*|"") ;;
-        *) warn "plasma-desktop: the repos moved past 6.8.3; rebase oystein/no-lockscreen-blur-6.8.3 (see recipes/plasma-desktop/README.md)" ;;
+        *) warn "plasma-desktop: the repos moved past 6.8.3; rebase oystein/no-lockscreen-blur-6.8.3-face (see recipes/plasma-desktop/README.md)" ;;
     esac
 }
 
