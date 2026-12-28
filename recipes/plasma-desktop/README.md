@@ -6,8 +6,9 @@ plasma-desktop 6.8.3 PKGBUILD.
 
 | Fork branch | Commit | Why |
 |---|---|---|
-| `oystein/no-lockscreen-blur-6.8.3-face` | first of 2 commits on v6.8.3 | adds `blurWallpaper` to the lock screen config. The lock screen blurs, dims and recolours the wallpaper while the unlock prompt is shown, which hides the shader wallpaper. `blurWallpaper=false` in `[Greeter][LnF][General]` of `~/.config/kscreenlockerrc` keeps it sharp. The default is true, so upstream behaviour is unchanged |
-| `oystein/no-lockscreen-blur-6.8.3-face` | second commit | adds `faceSize` in the same config group: the width of the user picture in grid units, from 7 (upstream size, the default) to 20. 14 is twice as wide |
+| `oystein/live-face-6.8.3` | first commit on v6.8.3 | adds `blurWallpaper` to the lock screen config. The lock screen blurs, dims and recolours the wallpaper while the unlock prompt is shown, which hides the shader wallpaper. `blurWallpaper=false` in `[Greeter][LnF][General]` of `~/.config/kscreenlockerrc` keeps it sharp. The default is true, so upstream behaviour is unchanged |
+| `oystein/live-face-6.8.3` | second commit | adds `faceSize` in the same config group: the width of the user picture in grid units, from 7 (upstream size, the default) to 40. 14 is twice as wide |
+| `oystein/live-face-6.8.3` | later commits | adds `faceShader`, the name of a folder in `/usr/share/live-face/` with a shader that replaces the still user picture, and `alwaysShowFace`, which keeps the picture on the screen while the unlock prompt is hidden. Both are off by default |
 
 Upstream-Status: local-only, not sent upstream.
 
