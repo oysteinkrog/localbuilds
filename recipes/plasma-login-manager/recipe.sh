@@ -8,7 +8,7 @@ UPSTREAM=https://invent.kde.org/plasma/plasma-login-manager.git
 FORK=https://github.com/oysteinkrog/plasma-login-manager.git
 MODE=fork
 KIND=pkg
-PIN=e5bf4d8c80580251aa06c5a9a10125103f56ffbc
+PIN=a1f847846f91f96bf80b97d37de2c309ef16e370
 
 lb_pkgver() {
     local base
