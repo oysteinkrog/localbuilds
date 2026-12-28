@@ -1,4 +1,4 @@
-# Wine 11.21 with the fixes Adobe apps (Lightroom Classic) need, installed as a private copy.
+# Wine 11.23 with the fixes Adobe apps (Lightroom Classic) need, installed as a private copy.
 #
 # Wine loads its builtin DLLs from its own library directory before WINEDLLPATH or the
 # prefix, so a patched builtin only works in a Wine install of its own. The build copies
@@ -6,15 +6,15 @@
 # branch changes. Installs to ~/.local/share/adobe-wine/<build id>, with `current`
 # pointing at the one in use.
 #
-# The changes are commits on branch adobe/wine-11.21 of oysteinkrog/wine.
+# The changes are commits on branch adobe/wine-11.23 of oysteinkrog/wine.
 
 UPSTREAM=https://gitlab.winehq.org/wine/wine.git
 FORK=https://github.com/oysteinkrog/wine.git
 MODE=fork
 KIND=tree
 SRC=$HOME/src/wine
-BASE=wine-11.21
-PIN=52895535785c49a7735785606e9630e98adf834d
+BASE=wine-11.23
+PIN=5a13b99d827b6bdad0224e59cc19b4ac93e421e7
 
 lb_install_root() { echo "$HOME/.local/share/adobe-wine"; }
 
