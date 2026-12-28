@@ -8,7 +8,7 @@ UPSTREAM=https://invent.kde.org/plasma/plasma-desktop.git
 FORK=https://github.com/oysteinkrog/plasma-desktop.git
 MODE=fork
 KIND=pkg
-PIN=57793c8db111930cc056388abcd821e0f7dbfcac
+PIN=bfe865202f4721efed706ab662de45517dda089d
 
 lb_pkgver() {
     local base
